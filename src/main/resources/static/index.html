@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Calculator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f7f7f7; }
+        .container { max-width: 400px; margin: auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px #ccc; }
+        h2 { text-align: center; }
+        select, input, button { margin: 8px 0; width: 100%; padding: 8px; }
+        .output { margin-top: 16px; background: #eee; padding: 12px; border-radius: 4px; min-height: 32px; }
+        .history { margin-top: 24px; font-size: 0.95em; color: #555; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Enhanced Calculator</h2>
+    <label for="mode">Mode:</label>
+    <select id="mode" onchange="updateMode()">
+        <option value="basic">Basic</option>
+        <option value="scientific">Scientific</option>
+        <option value="conversion">Conversion</option>
+    </select>
+    <div id="input-area"></div>
+    <button onclick="calculate()">Calculate</button>
+    <div class="output" id="output"></div>
+    <div class="history" id="history"></div>
+</div>
+<script>
+let history = [];
+function updateMode() {
+    const mode = document.getElementById('mode').value;
+    const area = document.getElementById('input-area');
+    if (mode === 'basic') {
+        area.innerHTML = '<input type="text" id="basic-expr" placeholder="e.g. 5 + 3 * 2">';
+    } else if (mode === 'scientific') {
+        area.innerHTML = '<input type="number" id="sci-num" placeholder="Number">' +
+            '<select id="sci-func">' +
+            '<option value="sqrt">Square Root</option>' +
+            '<option value="exp">Exponent</option>' +
+            '<option value="factorial">Factorial</option>' +
+            '<option value="log">Logarithm</option>' +
+            '<option value="sin">Sin</option>' +
+            '<option value="cos">Cos</option>' +
+            '<option value="tan">Tan</option>' +
+            '</select>';
+    } else if (mode === 'conversion') {
+        area.innerHTML = '<input type="number" id="conv-value" placeholder="Value">' +
+            '<select id="conv-from">' +
+            '<option value="C">Celsius</option>' +
+            '<option value="F">Fahrenheit</option>' +
+            '<option value="K">Kelvin</option>' +
+            '<option value="m">Meter</option>' +
+            '<option value="km">Kilometer</option>' +
+            '<option value="mi">Mile</option>' +
+            '<option value="USD">USD</option>' +
+            '<option value="EUR">EUR</option>' +
+            '<option value="INR">INR</option>' +
+            '</select>' +
+            '<select id="conv-to">' +
+            '<option value="C">Celsius</option>' +
+            '<option value="F">Fahrenheit</option>' +
+            '<option value="K">Kelvin</option>' +
+            '<option value="m">Meter</option>' +
+            '<option value="km">Kilometer</option>' +
+            '<option value="mi">Mile</option>' +
+            '<option value="USD">USD</option>' +
+            '<option value="EUR">EUR</option>' +
+            '<option value="INR">INR</option>' +
+            '</select>';
+    }
+}
+updateMode();
+function calculate() {
+    const mode = document.getElementById('mode').value;
+    let url = '/api/calculator/' + mode;
+    let data = {};
+    if (mode === 'basic') {
+        data.expression = document.getElementById('basic-expr').value;
+    } else if (mode === 'scientific') {
+        data.number = document.getElementById('sci-num').value;
+        data.function = document.getElementById('sci-func').value;
+    } else if (mode === 'conversion') {
+        data.value = document.getElementById('conv-value').value;
+        data.from = document.getElementById('conv-from').value;
+        data.to = document.getElementById('conv-to').value;
+    }
+    fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+        let output = document.getElementById('output');
+        if (res.result !== undefined) {
+            output.textContent = 'Result: ' + res.result;
+            addHistory(data, res.result);
+        } else {
+            output.textContent = 'Error: ' + res.error;
+        }
+    })
+    .catch(() => {
+        document.getElementById('output').textContent = 'Error: Could not connect to backend.';
+    });
+}
+function addHistory(input, result) {
+    history.unshift({input, result});
+    if (history.length > 10) history.pop();
+    let histDiv = document.getElementById('history');
+    histDiv.innerHTML = '<b>History:</b><br>' + history.map(h => JSON.stringify(h.input) + ' =&gt; ' + h.result).join('<br>');
+}
+</script>
+</body>
+</html>
